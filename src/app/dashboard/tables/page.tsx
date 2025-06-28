@@ -6,9 +6,11 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  CreditCard,
   MinusCircle,
   NotebookPen,
   PlusCircle,
+  Printer,
   Users,
   Utensils,
 } from 'lucide-react';
@@ -63,9 +65,13 @@ export default function TablesPage() {
 
   const [isViewOrderModalOpen, setIsViewOrderModalOpen] = useState(false);
   const [isNewOrderModalOpen, setIsNewOrderModalOpen] = useState(false);
+  const [isAddItemsModalOpen, setIsAddItemsModalOpen] = useState(false);
+  const [isPrecuentaModalOpen, setIsPrecuentaModalOpen] = useState(false);
 
   const [newOrderItems, setNewOrderItems] = useState<OrderItem[]>([]);
   const [newOrderNotes, setNewOrderNotes] = useState('');
+  
+  const [itemsToAdd, setItemsToAdd] = useState<OrderItem[]>([]);
 
   const tables: Table[] = useMemo(() => {
     const tableData: Table[] = [];
@@ -107,31 +113,54 @@ export default function TablesPage() {
       .toFixed(2);
   }, [newOrderItems]);
 
+  const itemsToAddTotal = useMemo(() => {
+    return itemsToAdd
+      .reduce((total, item) => total + item.price * item.quantity, 0)
+      .toFixed(2);
+  }, [itemsToAdd]);
+
   const updateNewOrderItemQuantity = (
     itemId: string,
     newQuantity: number
   ) => {
-    const existingItem = newOrderItems.find((item) => item.id === itemId);
+    setNewOrderItems(currentItems => {
+        const existingItem = currentItems.find((item) => item.id === itemId);
+        if (newQuantity < 1) {
+            return currentItems.filter((item) => item.id !== itemId);
+        }
+        if (existingItem) {
+            return currentItems.map((item) =>
+            item.id === itemId ? { ...item, quantity: newQuantity } : item
+            );
+        }
+        const menuItem = allMenuItems.find((item) => item.id === itemId);
+        if (menuItem) {
+            return [...currentItems, { ...menuItem, quantity: 1 }];
+        }
+        return currentItems;
+    });
+  };
 
-    if (newQuantity < 1) {
-      setNewOrderItems((currentItems) =>
-        currentItems.filter((item) => item.id !== itemId)
-      );
-    } else if (existingItem) {
-      setNewOrderItems((currentItems) =>
-        currentItems.map((item) =>
-          item.id === itemId ? { ...item, quantity: newQuantity } : item
-        )
-      );
-    } else {
-      const menuItem = allMenuItems.find((item) => item.id === itemId);
-      if (menuItem) {
-        setNewOrderItems((currentItems) => [
-          ...currentItems,
-          { ...menuItem, quantity: 1 },
-        ]);
-      }
-    }
+  const updateItemsToAddQuantity = (
+    itemId: string,
+    newQuantity: number
+  ) => {
+    setItemsToAdd(currentItems => {
+        const existingItem = currentItems.find((item) => item.id === itemId);
+        if (newQuantity < 1) {
+            return currentItems.filter((item) => item.id !== itemId);
+        }
+        if (existingItem) {
+            return currentItems.map((item) =>
+            item.id === itemId ? { ...item, quantity: newQuantity } : item
+            );
+        }
+        const menuItem = allMenuItems.find((item) => item.id === itemId);
+        if (menuItem) {
+            return [...currentItems, { ...menuItem, quantity: 1 }];
+        }
+        return currentItems;
+    });
   };
 
   const handleTableClick = (table: Table) => {
@@ -143,13 +172,15 @@ export default function TablesPage() {
     }
   };
 
-  const handleFreeTable = (tableNumber: number) => {
+  const handleMarkAsPaidAndFreeTable = () => {
+    if (!selectedOrder) return;
     setOrders((currentOrders) =>
       currentOrders.map((o) =>
-        o.tableNumber === tableNumber ? { ...o, status: 'paid' } : o
+        o.id === selectedOrder.id ? { ...o, status: 'paid' } : o
       )
     );
     setIsViewOrderModalOpen(false);
+    setIsPrecuentaModalOpen(false);
     setSelectedTable(null);
   };
 
@@ -167,9 +198,35 @@ export default function TablesPage() {
     };
 
     setOrders((currentOrders) => [...currentOrders, newOrder]);
-
     handleCloseNewOrderModal();
   };
+  
+  const handleConfirmAddItems = () => {
+    if (!selectedOrder || itemsToAdd.length === 0) return;
+
+    const updatedItems = [...selectedOrder.items];
+    itemsToAdd.forEach(itemToAdd => {
+      const existingItem = updatedItems.find(item => item.id === itemToAdd.id);
+      if (existingItem) {
+        existingItem.quantity += itemToAdd.quantity;
+      } else {
+        updatedItems.push(itemToAdd);
+      }
+    });
+
+    const newTotal = updatedItems.reduce((total, item) => total + item.price * item.quantity, 0);
+
+    setOrders(currentOrders =>
+      currentOrders.map(o =>
+        o.id === selectedOrder.id
+          ? { ...o, items: updatedItems, total: newTotal }
+          : o
+      )
+    );
+    
+    handleCloseAddItemsModal();
+  };
+
 
   const handleCloseViewModal = () => {
     setIsViewOrderModalOpen(false);
@@ -181,6 +238,18 @@ export default function TablesPage() {
     setSelectedTable(null);
     setNewOrderItems([]);
     setNewOrderNotes('');
+  };
+  
+  const handleOpenAddItemsModal = () => {
+    setIsViewOrderModalOpen(false);
+    setItemsToAdd([]);
+    setIsAddItemsModalOpen(true);
+  };
+  
+  const handleCloseAddItemsModal = () => {
+    setIsAddItemsModalOpen(false);
+    setIsViewOrderModalOpen(true);
+    setItemsToAdd([]);
   };
 
   return (
@@ -262,24 +331,22 @@ export default function TablesPage() {
                 <span>Total:</span>
                 <span>${selectedOrder.total.toFixed(2)}</span>
               </div>
-              <DialogFooter className="sm:justify-between gap-2 mt-4">
-                <Button variant="ghost" onClick={handleCloseViewModal}>
-                  Cerrar
-                </Button>
+              <DialogFooter className="mt-4 flex flex-wrap gap-2 sm:justify-between">
                 <div className="flex gap-2">
-                  <Button
-                    variant="secondary"
-                    onClick={() => alert("Función para añadir plato no implementada.")}
-                  >
-                    <PlusCircle />
-                    Añadir Plato
-                  </Button>
-                  <Button onClick={() => handleFreeTable(selectedTable.number)}>
-                    <CheckCircle2 />
-                    Liberar Mesa
-                  </Button>
+                    <Button variant="outline" onClick={handleOpenAddItemsModal}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Añadir
+                    </Button>
+                    <Button variant="secondary" onClick={() => setIsPrecuentaModalOpen(true)}>
+                        <Printer className="mr-2 h-4 w-4" />
+                        Precuenta
+                    </Button>
                 </div>
-              </DialogFooter>
+                <Button onClick={handleMarkAsPaidAndFreeTable} className='bg-green-600 hover:bg-green-700'>
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    Cobrar y Liberar
+                </Button>
+            </DialogFooter>
             </>
           )}
         </DialogContent>
@@ -368,6 +435,121 @@ export default function TablesPage() {
                 </div>
             </div>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isAddItemsModalOpen} onOpenChange={setIsAddItemsModalOpen}>
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-2xl">
+              Añadir a Pedido - Mesa {selectedTable?.number}
+            </DialogTitle>
+            <DialogDescription>
+              Añade más productos al pedido existente.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid md:grid-cols-2 gap-6 flex-grow min-h-0">
+            <div className="flex flex-col gap-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2"><Utensils className="w-5 h-5"/> Menú</h3>
+              <ScrollArea className="flex-grow pr-4 -mr-4 border-b md:border-b-0 md:border-r">
+                 <div className="space-y-4 pr-4">
+                  {allMenuItems.filter(i => i.isAvailable).map(item => {
+                    const itemInOrder = itemsToAdd.find(oi => oi.id === item.id);
+                    return (
+                       <div key={item.id} className="flex items-center gap-4">
+                         <Image src={item.imageUrl} alt={item.name} width={40} height={40} className="rounded-md object-cover" data-ai-hint="food dish" />
+                         <div className="flex-grow">
+                           <p className="font-medium">{item.name}</p>
+                           <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                         </div>
+                         <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateItemsToAddQuantity(item.id, (itemInOrder?.quantity || 0) - 1)} disabled={!itemInOrder}>
+                                <MinusCircle className="h-4 w-4" />
+                            </Button>
+                            <span className="w-4 text-center font-mono">{itemInOrder?.quantity || 0}</span>
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateItemsToAddQuantity(item.id, (itemInOrder?.quantity || 0) + 1)}>
+                                <PlusCircle className="h-4 w-4" />
+                            </Button>
+                         </div>
+                       </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            </div>
+            <div className="flex flex-col gap-4">
+              <h3 className="text-lg font-semibold">Resumen de Items a Añadir</h3>
+               <ScrollArea className="flex-grow pr-4 -mr-4">
+                  <div className="space-y-4 pr-4">
+                    {itemsToAdd.length === 0 ? (
+                        <div className="flex items-center justify-center h-full">
+                          <p className="text-muted-foreground text-center py-8">Añade items del menú.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-2">
+                          {itemsToAdd.map(item => (
+                            <div key={item.id} className="flex justify-between items-center text-sm">
+                              <span>{item.quantity} x {item.name}</span>
+                              <span className="font-mono">${(item.price * item.quantity).toFixed(2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                    )}
+                  </div>
+                </ScrollArea>
+            </div>
+          </div>
+          <DialogFooter className="mt-auto pt-4 border-t">
+            <div className="w-full flex justify-between items-center">
+                <div>
+                  <span className="text-muted-foreground">Total a añadir: </span>
+                  <span className="font-bold text-xl">${itemsToAddTotal}</span>
+                </div>
+                <div className="flex gap-2">
+                    <Button variant="ghost" onClick={handleCloseAddItemsModal}>Cancelar</Button>
+                    <Button onClick={handleConfirmAddItems} disabled={itemsToAdd.length === 0}>
+                        <CheckCircle2 className="mr-2 h-4 w-4"/>
+                        Añadir al Pedido
+                    </Button>
+                </div>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isPrecuentaModalOpen} onOpenChange={setIsPrecuentaModalOpen}>
+        <DialogContent className="sm:max-w-md">
+           {selectedOrder && (
+            <>
+                <DialogHeader>
+                    <DialogTitle className="font-headline flex items-center gap-2"><Printer className="w-5 h-5"/> Precuenta - Mesa {selectedTable?.number}</DialogTitle>
+                    <DialogDescription>Resumen del pedido para el cliente.</DialogDescription>
+                </DialogHeader>
+                <div className="my-4 border rounded-lg p-4 bg-muted/50 font-mono text-sm">
+                    <div className="text-center pb-2 mb-2 border-b">
+                        <h4 className='font-bold text-base'>RestoAssist</h4>
+                        <p className='text-xs'>Pedido #{selectedOrder.id.split('-')[1]}</p>
+                        <p className='text-xs'>{selectedOrder.timestamp.toLocaleString('es-ES')}</p>
+                    </div>
+                    <div className="space-y-1">
+                        {selectedOrder.items.map(item => (
+                           <div key={item.id} className="flex">
+                             <span className="flex-1 truncate pr-2">{item.name} (x{item.quantity})</span>
+                             <span>${(item.price * item.quantity).toFixed(2)}</span>
+                           </div>
+                        ))}
+                    </div>
+                    <Separator className="my-2 bg-foreground/20" />
+                     <div className="flex justify-between font-bold text-base">
+                        <span>TOTAL:</span>
+                        <span>${selectedOrder.total.toFixed(2)}</span>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button variant="outline" className="w-full" onClick={() => setIsPrecuentaModalOpen(false)}>Cerrar</Button>
+                </DialogFooter>
+            </>
+           )}
         </DialogContent>
       </Dialog>
     </div>
