@@ -1,6 +1,6 @@
 'use client';
 
-import { orders as allOrders, menuItems as allMenuItems } from '@/lib/data';
+import { menuItems as allMenuItems } from '@/lib/data';
 import { Order, Table, OrderItem, MenuItem } from '@/lib/types';
 import {
   AlertCircle,
@@ -36,6 +36,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
+import { useOrders } from '@/context/OrderContext';
 
 const TOTAL_TABLES = 20;
 
@@ -60,7 +61,7 @@ const statusIcons: Record<Table['status'], React.ReactNode> = {
 };
 
 export default function TablesPage() {
-  const [orders, setOrders] = useState<Order[]>(allOrders);
+  const { orders, setOrders } = useOrders();
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
 
   const [isViewOrderModalOpen, setIsViewOrderModalOpen] = useState(false);
@@ -219,7 +220,7 @@ export default function TablesPage() {
     setOrders(currentOrders =>
       currentOrders.map(o =>
         o.id === selectedOrder.id
-          ? { ...o, items: updatedItems, total: newTotal }
+          ? { ...o, items: updatedItems, total: newTotal, status: 'in-progress' }
           : o
       )
     );

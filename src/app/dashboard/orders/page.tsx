@@ -3,11 +3,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { orders } from '@/lib/data';
 import { Order } from '@/lib/types';
 import { Check, Info, NotebookPen } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useOrders } from '@/context/OrderContext';
 
 const statusMap = {
   new: { label: 'Nuevo', color: 'bg-blue-500' },
@@ -62,6 +62,7 @@ const OrderCard = ({ order }: { order: Order }) => (
 );
 
 export default function OrdersHistoryPage() {
+  const { orders } = useOrders();
   const completedOrders = orders.filter(o => o.status === 'completed' || o.status === 'paid');
 
   return (
