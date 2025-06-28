@@ -14,6 +14,7 @@ import {
   Bot,
   ClipboardList,
   Home,
+  LayoutGrid,
   LogOut,
   Utensils,
   UtensilsCrossed,
@@ -51,8 +52,20 @@ export function DashboardSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
+              isActive={isActive('/dashboard/tables')}
+              tooltip={{ children: 'Gestión de Mesas' }}
+            >
+              <Link href="/dashboard/tables">
+                <LayoutGrid />
+                <span>Mesas</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
               isActive={isActive('/dashboard/orders')}
-              tooltip={{ children: 'Gestión de Pedidos' }}
+              tooltip={{ children: 'Historial de Pedidos' }}
             >
               <Link href="/dashboard/orders">
                 <ClipboardList />

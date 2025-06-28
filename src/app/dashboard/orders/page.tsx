@@ -1,19 +1,19 @@
 'use client';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { orders } from '@/lib/data';
 import { Order } from '@/lib/types';
-import { Check, Clock, Utensils } from 'lucide-react';
+import { Check, Info } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 
 const statusMap = {
-  new: { label: 'Nuevo', color: 'bg-blue-500', icon: <Utensils className="h-4 w-4" /> },
-  'in-progress': { label: 'En Progreso', color: 'bg-yellow-500', icon: <Clock className="h-4 w-4" /> },
-  completed: { label: 'Completado', color: 'bg-green-500', icon: <Check className="h-4 w-4" /> },
-  paid: { label: 'Pagado', color: 'bg-gray-500', icon: <Check className="h-4 w-4" /> },
+  new: { label: 'Nuevo', color: 'bg-blue-500' },
+  'in-progress': { label: 'En Progreso', color: 'bg-yellow-500' },
+  completed: { label: 'Completado', color: 'bg-green-500' },
+  paid: { label: 'Pagado', color: 'bg-gray-500' },
 };
 
 
@@ -25,7 +25,7 @@ const OrderCard = ({ order }: { order: Order }) => (
         <Badge className={`${statusMap[order.status].color} text-white`}>{statusMap[order.status].label}</Badge>
       </CardTitle>
       <CardDescription>
-        {order.timestamp.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+        {order.timestamp.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
       </CardDescription>
     </CardHeader>
     <CardContent>
@@ -46,47 +46,47 @@ const OrderCard = ({ order }: { order: Order }) => (
         <span>${order.total.toFixed(2)}</span>
       </div>
     </CardContent>
-    <CardFooter className="flex gap-2">
-      {order.status === 'new' && <Button className="w-full">Marcar como "En Progreso"</Button>}
-      {order.status === 'in-progress' && <Button className="w-full">Marcar como "Completado"</Button>}
-      {order.status === 'completed' && <Button className="w-full" variant="secondary">Procesar Pago</Button>}
-    </CardFooter>
+     <CardFooter>
+        <div className='flex items-center text-sm text-muted-foreground'>
+            <Check className="h-4 w-4 mr-2 text-green-500" />
+            <span>Pedido completado y pagado.</span>
+        </div>
+     </CardFooter>
   </Card>
 );
 
-export default function OrdersPage() {
-  const newOrders = orders.filter(o => o.status === 'new');
-  const inProgressOrders = orders.filter(o => o.status === 'in-progress');
+export default function OrdersHistoryPage() {
   const completedOrders = orders.filter(o => o.status === 'completed' || o.status === 'paid');
 
   return (
     <div>
-      <h1 className="text-3xl font-headline font-bold mb-4">Gestión de Pedidos</h1>
-      <Tabs defaultValue="new">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="new">Nuevos ({newOrders.length})</TabsTrigger>
-          <TabsTrigger value="in-progress">En Progreso ({inProgressOrders.length})</TabsTrigger>
-          <TabsTrigger value="completed">Completados ({completedOrders.length})</TabsTrigger>
-        </TabsList>
-        <TabsContent value="new">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-            {newOrders.map(order => <OrderCard key={order.id} order={order} />)}
-            {newOrders.length === 0 && <p className="col-span-full text-center text-muted-foreground mt-8">No hay pedidos nuevos.</p>}
-          </div>
-        </TabsContent>
-        <TabsContent value="in-progress">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-            {inProgressOrders.map(order => <OrderCard key={order.id} order={order} />)}
-            {inProgressOrders.length === 0 && <p className="col-span-full text-center text-muted-foreground mt-8">No hay pedidos en progreso.</p>}
-          </div>
-        </TabsContent>
-        <TabsContent value="completed">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-            {completedOrders.map(order => <OrderCard key={order.id} order={order} />)}
-            {completedOrders.length === 0 && <p className="col-span-full text-center text-muted-foreground mt-8">No hay pedidos completados.</p>}
-          </div>
-        </TabsContent>
-      </Tabs>
+      <div className="flex justify-between items-center mb-4">
+        <h1 className="text-3xl font-headline font-bold">Historial de Pedidos</h1>
+      </div>
+
+       <Alert className="mb-6 bg-blue-50 border-blue-200 text-blue-800">
+        <Info className="h-4 w-4 !text-blue-700" />
+        <AlertTitle>Gestión de Mesas y Pedidos Activos</AlertTitle>
+        <AlertDescription>
+          Para gestionar las mesas y los pedidos en curso, dirígete a la nueva sección <Link href="/dashboard/tables" className="font-bold hover:underline">Gestión de Mesas</Link>.
+        </AlertDescription>
+      </Alert>
+      
+      <Card>
+        <CardHeader>
+            <CardTitle>Pedidos Completados</CardTitle>
+            <CardDescription>Aquí se muestra el historial de todos los pedidos finalizados.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            {completedOrders.length > 0 ? (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                    {completedOrders.map(order => <OrderCard key={order.id} order={order} />)}
+                </div>
+            ) : (
+                <p className="col-span-full text-center text-muted-foreground mt-8">No hay pedidos completados en el historial.</p>
+            )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

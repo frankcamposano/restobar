@@ -1,3 +1,10 @@
+export interface Table {
+  id: number;
+  number: number;
+  status: 'available' | 'occupied' | 'needs-attention';
+  orderId?: string;
+}
+
 export interface MenuItem {
   id: string;
   name: string;
