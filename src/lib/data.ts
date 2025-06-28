@@ -75,6 +75,7 @@ export const orders: Order[] = [
     status: 'new',
     total: 54.0,
     timestamp: new Date(Date.now() - 5 * 60 * 1000),
+    notes: 'El cliente quiere la lasaña bien caliente.'
   },
   {
     id: 'ORD-002',
@@ -94,5 +95,6 @@ export const orders: Order[] = [
     status: 'completed',
     total: 15.0,
     timestamp: new Date(Date.now() - 45 * 60 * 1000),
+    notes: 'Pagado en efectivo.',
   },
 ];

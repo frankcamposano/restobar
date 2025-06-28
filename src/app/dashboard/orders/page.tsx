@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Separator } from '@/components/ui/separator';
 import { orders } from '@/lib/data';
 import { Order } from '@/lib/types';
-import { Check, Info } from 'lucide-react';
+import { Check, Info, NotebookPen } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -18,7 +18,7 @@ const statusMap = {
 
 
 const OrderCard = ({ order }: { order: Order }) => (
-  <Card>
+  <Card className="flex flex-col">
     <CardHeader>
       <CardTitle className="flex justify-between items-center">
         <span>Mesa {order.tableNumber} - Pedido #{order.id.split('-')[1]}</span>
@@ -28,7 +28,7 @@ const OrderCard = ({ order }: { order: Order }) => (
         {order.timestamp.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
       </CardDescription>
     </CardHeader>
-    <CardContent>
+    <CardContent className="flex-grow">
       <ul className="space-y-2">
         {order.items.map(item => (
           <li key={item.id} className="flex items-center justify-between">
@@ -46,11 +46,17 @@ const OrderCard = ({ order }: { order: Order }) => (
         <span>${order.total.toFixed(2)}</span>
       </div>
     </CardContent>
-     <CardFooter>
+     <CardFooter className="flex-col items-start gap-2 pt-4 border-t">
         <div className='flex items-center text-sm text-muted-foreground'>
             <Check className="h-4 w-4 mr-2 text-green-500" />
             <span>Pedido completado y pagado.</span>
         </div>
+        {order.notes && (
+          <div className="text-sm text-muted-foreground pt-2 border-t w-full mt-2">
+            <p className="font-semibold flex items-center gap-1"><NotebookPen className="w-4 h-4" />Notas:</p>
+            <p className="pl-1 text-xs">{order.notes}</p>
+          </div>
+        )}
      </CardFooter>
   </Card>
 );

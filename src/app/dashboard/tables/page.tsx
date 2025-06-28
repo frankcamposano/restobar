@@ -1,25 +1,24 @@
 'use client';
 
-import { orders as allOrders } from '@/lib/data';
-import { Order, Table } from '@/lib/types';
+import { orders as allOrders, menuItems as allMenuItems } from '@/lib/data';
+import { Order, Table, OrderItem, MenuItem } from '@/lib/types';
 import {
   AlertCircle,
   Check,
   CheckCircle2,
-  DollarSign,
+  MinusCircle,
+  NotebookPen,
   PlusCircle,
   Users,
+  Utensils,
 } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -31,7 +30,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { Textarea } from '@/components/ui/textarea';
 
 const TOTAL_TABLES = 20;
 
@@ -58,7 +60,12 @@ const statusIcons: Record<Table['status'], React.ReactNode> = {
 export default function TablesPage() {
   const [orders, setOrders] = useState<Order[]>(allOrders);
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const [isViewOrderModalOpen, setIsViewOrderModalOpen] = useState(false);
+  const [isNewOrderModalOpen, setIsNewOrderModalOpen] = useState(false);
+
+  const [newOrderItems, setNewOrderItems] = useState<OrderItem[]>([]);
+  const [newOrderNotes, setNewOrderNotes] = useState('');
 
   const tables: Table[] = useMemo(() => {
     const tableData: Table[] = [];
@@ -94,29 +101,87 @@ export default function TablesPage() {
     return orders.find((o) => o.id === selectedTable.orderId) ?? null;
   }, [selectedTable, orders]);
 
+  const newOrderTotal = useMemo(() => {
+    return newOrderItems
+      .reduce((total, item) => total + item.price * item.quantity, 0)
+      .toFixed(2);
+  }, [newOrderItems]);
+
+  const updateNewOrderItemQuantity = (
+    itemId: string,
+    newQuantity: number
+  ) => {
+    const existingItem = newOrderItems.find((item) => item.id === itemId);
+
+    if (newQuantity < 1) {
+      setNewOrderItems((currentItems) =>
+        currentItems.filter((item) => item.id !== itemId)
+      );
+    } else if (existingItem) {
+      setNewOrderItems((currentItems) =>
+        currentItems.map((item) =>
+          item.id === itemId ? { ...item, quantity: newQuantity } : item
+        )
+      );
+    } else {
+      const menuItem = allMenuItems.find((item) => item.id === itemId);
+      if (menuItem) {
+        setNewOrderItems((currentItems) => [
+          ...currentItems,
+          { ...menuItem, quantity: 1 },
+        ]);
+      }
+    }
+  };
+
   const handleTableClick = (table: Table) => {
+    setSelectedTable(table);
     if (table.status === 'occupied' || table.status === 'needs-attention') {
-      setSelectedTable(table);
-      setIsModalOpen(true);
+      setIsViewOrderModalOpen(true);
+    } else if (table.status === 'available') {
+      setIsNewOrderModalOpen(true);
     }
   };
 
   const handleFreeTable = (tableNumber: number) => {
-    // In a real app, this would update the order status to 'paid' or similar via an API call
-    setOrders((currentOrders) => {
-      return currentOrders.map((o) =>
+    setOrders((currentOrders) =>
+      currentOrders.map((o) =>
         o.tableNumber === tableNumber ? { ...o, status: 'paid' } : o
-      );
-    });
-    setIsModalOpen(false);
-    setSelectedTable(null);
-  };
-  
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
+      )
+    );
+    setIsViewOrderModalOpen(false);
     setSelectedTable(null);
   };
 
+  const handleCreateOrder = () => {
+    if (!selectedTable || newOrderItems.length === 0) return;
+
+    const newOrder: Order = {
+      id: `ORD-${Date.now()}`,
+      tableNumber: selectedTable.number,
+      items: newOrderItems,
+      status: 'new',
+      total: parseFloat(newOrderTotal),
+      timestamp: new Date(),
+      notes: newOrderNotes,
+    };
+
+    setOrders((currentOrders) => [...currentOrders, newOrder]);
+
+    handleCloseNewOrderModal();
+  };
+
+  const handleCloseViewModal = () => {
+    setIsViewOrderModalOpen(false);
+    setSelectedTable(null);
+  };
+
+  const handleCloseNewOrderModal = () => {
+    setIsNewOrderModalOpen(false);
+    setSelectedTable(null);
+    setNewOrderItems([]);
+    setNewOrderNotes('');
+  };
 
   return (
     <div>
@@ -143,7 +208,7 @@ export default function TablesPage() {
         ))}
       </div>
 
-      <Dialog open={isModalOpen} onOpenChange={handleCloseModal}>
+      <Dialog open={isViewOrderModalOpen} onOpenChange={setIsViewOrderModalOpen}>
         <DialogContent className="sm:max-w-[525px]">
           {selectedTable && selectedOrder && (
             <>
@@ -185,6 +250,12 @@ export default function TablesPage() {
                     </li>
                   ))}
                 </ul>
+                {selectedOrder.notes && (
+                  <div className="pt-4 mt-4 border-t">
+                      <h4 className="font-semibold flex items-center gap-2 text-sm"><NotebookPen className="w-4 h-4" /> Notas del Pedido:</h4>
+                      <p className="text-sm text-muted-foreground mt-1 pl-1 italic">"{selectedOrder.notes}"</p>
+                  </div>
+                )}
               </div>
               <Separator />
               <div className="flex justify-between items-center font-bold text-xl">
@@ -192,42 +263,111 @@ export default function TablesPage() {
                 <span>${selectedOrder.total.toFixed(2)}</span>
               </div>
               <DialogFooter className="sm:justify-between gap-2 mt-4">
-                <Button variant="ghost" onClick={handleCloseModal}>
-                    Cerrar
+                <Button variant="ghost" onClick={handleCloseViewModal}>
+                  Cerrar
                 </Button>
                 <div className="flex gap-2">
-                 <Button
-                  variant="secondary"
-                  asChild
-                  onClick={() => setIsModalOpen(false)}
-                >
-                  <Link href="/menu">
+                  <Button
+                    variant="secondary"
+                    onClick={() => alert("Función para añadir plato no implementada.")}
+                  >
                     <PlusCircle />
                     Añadir Plato
-                  </Link>
-                </Button>
-                <Button onClick={() => handleFreeTable(selectedTable.number)}>
-                  <CheckCircle2 />
-                  Liberar Mesa
-                </Button>
+                  </Button>
+                  <Button onClick={() => handleFreeTable(selectedTable.number)}>
+                    <CheckCircle2 />
+                    Liberar Mesa
+                  </Button>
                 </div>
               </DialogFooter>
             </>
           )}
-           {!selectedOrder && selectedTable && (
-              <>
-                 <DialogHeader>
-                    <DialogTitle className="font-headline text-2xl">Mesa {selectedTable.number}</DialogTitle>
-                    <DialogDescription>Esta mesa requiere atención pero no tiene un pedido activo.</DialogDescription>
-                 </DialogHeader>
-                 <div className='py-4 text-center'>
-                    <p>Posibles acciones: limpiar mesa, prepararla para nuevos clientes, etc.</p>
-                 </div>
-                 <DialogFooter>
-                    <Button onClick={() => alert("Simulando limpieza de mesa...")}>Marcar como Limpia</Button>
-                 </DialogFooter>
-              </>
-           )}
+        </DialogContent>
+      </Dialog>
+      
+      <Dialog open={isNewOrderModalOpen} onOpenChange={handleCloseNewOrderModal}>
+        <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-2xl">
+              Nuevo Pedido para Mesa {selectedTable?.number}
+            </DialogTitle>
+            <DialogDescription>
+              Añade platos, bebidas y notas al pedido.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid md:grid-cols-2 gap-6 flex-grow min-h-0">
+            <div className="flex flex-col gap-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2"><Utensils className="w-5 h-5"/> Menú</h3>
+              <ScrollArea className="flex-grow pr-4 -mr-4 border-b md:border-b-0 md:border-r">
+                <div className="space-y-4 pr-4">
+                  {allMenuItems.filter(i => i.isAvailable).map(item => {
+                    const itemInOrder = newOrderItems.find(oi => oi.id === item.id);
+                    return (
+                       <div key={item.id} className="flex items-center gap-4">
+                         <Image src={item.imageUrl} alt={item.name} width={40} height={40} className="rounded-md object-cover" data-ai-hint="food dish" />
+                         <div className="flex-grow">
+                           <p className="font-medium">{item.name}</p>
+                           <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                         </div>
+                         <div className="flex items-center gap-2">
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateNewOrderItemQuantity(item.id, (itemInOrder?.quantity || 0) - 1)} disabled={!itemInOrder}>
+                                <MinusCircle className="h-4 w-4" />
+                            </Button>
+                            <span className="w-4 text-center font-mono">{itemInOrder?.quantity || 0}</span>
+                            <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateNewOrderItemQuantity(item.id, (itemInOrder?.quantity || 0) + 1)}>
+                                <PlusCircle className="h-4 w-4" />
+                            </Button>
+                         </div>
+                       </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            </div>
+            
+            <div className="flex flex-col gap-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2"><NotebookPen className="w-5 h-5"/> Resumen y Notas</h3>
+              <div className="flex-grow flex flex-col justify-between border-l pl-6 -ml-6">
+                <ScrollArea className="flex-grow pr-4 -mr-4">
+                  <div className="space-y-4 pr-4">
+                    {newOrderItems.length === 0 ? (
+                        <div className="flex items-center justify-center h-full">
+                          <p className="text-muted-foreground text-center py-8">El pedido está vacío.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-2">
+                          {newOrderItems.map(item => (
+                            <div key={item.id} className="flex justify-between items-center text-sm">
+                              <span>{item.quantity} x {item.name}</span>
+                              <span className="font-mono">${(item.price * item.quantity).toFixed(2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                    )}
+                  </div>
+                </ScrollArea>
+                <div className="pt-4 mt-4 border-t space-y-2">
+                  <Label htmlFor="order-notes">Notas del Pedido (opcional)</Label>
+                  <Textarea id="order-notes" placeholder="Ej: sin cebolla, alergias, etc." value={newOrderNotes} onChange={e => setNewOrderNotes(e.target.value)} />
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="mt-auto pt-4 border-t">
+            <div className="w-full flex justify-between items-center">
+                <div>
+                  <span className="text-muted-foreground">Total: </span>
+                  <span className="font-bold text-xl">${newOrderTotal}</span>
+                </div>
+                <div className="flex gap-2">
+                    <Button variant="ghost" onClick={handleCloseNewOrderModal}>Cancelar</Button>
+                    <Button onClick={handleCreateOrder} disabled={newOrderItems.length === 0}>
+                        <CheckCircle2 className="mr-2 h-4 w-4"/>
+                        Crear Pedido
+                    </Button>
+                </div>
+            </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

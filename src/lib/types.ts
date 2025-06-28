@@ -27,6 +27,7 @@ export interface Order {
   status: 'new' | 'in-progress' | 'completed' | 'paid';
   total: number;
   timestamp: Date;
+  notes?: string;
 }
 
 export interface CustomerFeedback {
