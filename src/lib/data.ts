@@ -1,0 +1,98 @@
+import type { MenuItem, Order } from './types';
+
+export const menuItems: MenuItem[] = [
+  {
+    id: '1',
+    name: 'Bruschetta al Pomodoro',
+    description: 'Pan tostado con tomates frescos, ajo, albahaca y aceite de oliva virgen extra.',
+    price: 8.5,
+    category: 'Appetizer',
+    imageUrl: 'https://placehold.co/600x400.png',
+    isAvailable: true,
+    ingredients: ['Pan', 'Tomate', 'Ajo', 'Albahaca', 'Aceite de Oliva'],
+  },
+  {
+    id: '2',
+    name: 'Lasaña a la Boloñesa',
+    description: 'Capas de pasta fresca con rica salsa boloñesa, bechamel y queso parmesano gratinado.',
+    price: 15.0,
+    category: 'Main Course',
+    imageUrl: 'https://placehold.co/600x400.png',
+    isAvailable: true,
+    ingredients: ['Pasta', 'Carne de res', 'Tomate', 'Bechamel', 'Queso Parmesano'],
+  },
+  {
+    id: '3',
+    name: 'Tiramisú Clásico',
+    description: 'Suave postre italiano con capas de bizcochos savoiardi empapados en café, crema de mascarpone y cacao en polvo.',
+    price: 7.0,
+    category: 'Dessert',
+    imageUrl: 'https://placehold.co/600x400.png',
+    isAvailable: true,
+    ingredients: ['Mascarpone', 'Café', 'Bizcochos Savoiardi', 'Cacao'],
+  },
+  {
+    id: '4',
+    name: 'Risotto ai Funghi',
+    description: 'Cremoso risotto arborio cocinado lentamente con una mezcla de champiñones silvestres y un toque de trufa.',
+    price: 16.5,
+    category: 'Main Course',
+    imageUrl: 'https://placehold.co/600x400.png',
+    isAvailable: false,
+    ingredients: ['Arroz Arborio', 'Champiñones', 'Trufa', 'Vino blanco', 'Parmesano'],
+  },
+  {
+    id: '5',
+    name: 'Pizza Margherita',
+    description: 'La clásica pizza italiana con salsa de tomate San Marzano, mozzarella fresca, albahaca y un chorrito de aceite de oliva.',
+    price: 12.0,
+    category: 'Main Course',
+    imageUrl: 'https://placehold.co/600x400.png',
+    isAvailable: true,
+    ingredients: ['Harina', 'Tomate San Marzano', 'Mozzarella', 'Albahaca'],
+  },
+  {
+    id: '6',
+    name: 'Agua Mineral',
+    description: 'Agua mineral sin gas, servida fría.',
+    price: 2.5,
+    category: 'Beverage',
+    imageUrl: 'https://placehold.co/600x400.png',
+    isAvailable: true,
+    ingredients: ['Agua'],
+  },
+];
+
+export const orders: Order[] = [
+  {
+    id: 'ORD-001',
+    tableNumber: 5,
+    items: [
+      { ...menuItems[1], quantity: 1 },
+      { ...menuItems[4], quantity: 1 },
+      { ...menuItems[5], quantity: 2 },
+    ],
+    status: 'new',
+    total: 54.0,
+    timestamp: new Date(Date.now() - 5 * 60 * 1000),
+  },
+  {
+    id: 'ORD-002',
+    tableNumber: 2,
+    items: [
+      { ...menuItems[0], quantity: 2 },
+      { ...menuItems[2], quantity: 2 },
+    ],
+    status: 'in-progress',
+    total: 31.0,
+    timestamp: new Date(Date.now() - 15 * 60 * 1000),
+  },
+  {
+    id: 'ORD-003',
+    tableNumber: 8,
+    items: [{ ...menuItems[1], quantity: 1 }],
+    status: 'completed',
+    total: 15.0,
+    timestamp: new Date(Date.now() - 45 * 60 * 1000),
+  },
+];
