@@ -25,7 +25,7 @@ import { usePathname } from 'next/navigation';
 export function DashboardSidebar() {
   const pathname = usePathname();
 
-  const isActive = (path: string) => pathname === path;
+  const isActive = (path: string) => pathname.startsWith(path) && (path !== '/dashboard' || pathname === '/dashboard');
 
   return (
     <Sidebar>
@@ -40,7 +40,7 @@ export function DashboardSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild
-              isActive={isActive('/dashboard')}
+              isActive={isActive('/dashboard') && pathname === '/dashboard'}
               tooltip={{ children: 'Panel de control' }}
             >
               <Link href="/dashboard">
@@ -65,7 +65,7 @@ export function DashboardSidebar() {
             <SidebarMenuButton
               asChild
               isActive={isActive('/dashboard/orders')}
-              tooltip={{ children: 'Historial de Pedidos' }}
+              tooltip={{ children: 'Gestión de Pedidos' }}
             >
               <Link href="/dashboard/orders">
                 <ClipboardList />
