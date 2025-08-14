@@ -1,6 +1,6 @@
 'use client';
 
-import { menuItems } from '@/lib/data';
+import { useMenu } from '@/context/MenuContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useState, useMemo } from 'react';
 
 export default function DigitalMenuPage() {
+  const { menuItems } = useMenu();
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState('All');
 
@@ -19,7 +20,7 @@ export default function DigitalMenuPage() {
       const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
       return matchesCategory && matchesSearch && item.isAvailable;
     });
-  }, [searchTerm, category]);
+  }, [searchTerm, category, menuItems]);
 
   return (
     <div className="min-h-screen bg-background">

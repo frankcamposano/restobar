@@ -10,14 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
-import { menuItems as initialMenuItems } from '@/lib/data';
-import { MenuItem } from '@/lib/types';
+import { useMenu } from '@/context/MenuContext';
 import { Loader2, PlusCircle, Sparkles, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
 
 export default function MenuManagementPage() {
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(initialMenuItems);
+  const { menuItems, setMenuItems } = useMenu();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [dishName, setDishName] = useState('');

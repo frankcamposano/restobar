@@ -1,6 +1,6 @@
 'use client';
 
-import { menuItems as allMenuItems } from '@/lib/data';
+import { useMenu } from '@/context/MenuContext';
 import { Order, Table, OrderItem, MenuItem } from '@/lib/types';
 import {
   AlertCircle,
@@ -62,6 +62,7 @@ const statusIcons: Record<Table['status'], React.ReactNode> = {
 
 export default function TablesPage() {
   const { orders, setOrders } = useOrders();
+  const { menuItems: allMenuItems } = useMenu();
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
 
   const [isViewOrderModalOpen, setIsViewOrderModalOpen] = useState(false);
